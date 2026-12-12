@@ -112,17 +112,31 @@ int main(void)
     if(myUart1.configured)
         uart_print(&myUart1, "hola, versión 2!\r\n");
 
+    // interrupción EINT0 por flanco y no por nivel
     EXTMODE |= (1u << 0);
+    // como flanco de bajada
     EXTPOLAR &= ~(1u << 0);
+    // reset causa de disparo, limpiamos cualquier interrupción pendiente
     EXTINT = (1u << 0);
+    // EINT0 como IRQ no FIQ
     VICIntSelect &= ~(1u << 14);
-    
+
+    // timer0
+    // fuente de reloj: bits 3:2 de PCLKSEL0 a 01, no dividimos el oscilador de 4MHz
     PCLKSEL0 &= ~(1u << 3);
     PCLKSEL0 |= (1u << 2);
+
+    // prescaler: Ftc = PCLKSEL_timer / (T0PR + 1) = 4MHz / 4000 = 1000Hz
+    // así T0TC (pág 556) se incrementa cada 1ms
     T0PR = 3999u;
-    T0MR0 = 5000;
+
+    // cada cuantos ms quiero interrupción, empezamos con 1 segundo
+    T0MR0 = 1000u;
+    // MR0I y MR0R a 1: al llegar a T0MR0 dispara interrupción y resetea el timer
     T0MCR = 3u;
-    T0IR = 0xFFu;
+    // resetea interrupciones, al completo y no solo el bit del canal match 0
+    T0IR = 255u;
+    // timer0 como IRQ no FIQ
     VICIntSelect &= ~(1u << 4);
 
     uint8_t counter = 0;
