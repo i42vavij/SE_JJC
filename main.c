@@ -79,12 +79,18 @@ void fiq_handler_c(void)
 
 int main(void)
 {
-    PINSEL4 &= ~(1111111111111111);
-    PINSEL4 &= ~(1 << 21);
+    // configuramos el puerto como GPIO, valor 00. Página:
+    PINSEL4 &= ~(0b1100001111111111111111);
+    // habrá que configurar el pin 2.10 no como GPIO si no como EINT0!! (valor 01)
     PINSEL4 |= (1u << 20);
 
+    // 8 bits bajos como salidas
     FIO2DIR0 = 255u;
+    // bit 10 como entrada
     FIO2DIR1 &= ~(1 << 2);
+
+    // vamos a fijar la entrada con resistencia pull-up
+    // página  156!
     PINMODE4 &= ~(3u << 20);
 
     lpc_uart myUart1;
