@@ -149,19 +149,14 @@ int main(void)
     {
         uart_print(&myUart1, "me voy a dormir! \r\n");
         PCON |= (1u << 0);
-        if(flags)
+        if(flags & (1u << 0))
         {
-            if (flags & (1u << 0))
-                uart_print(&myUart1, "botón pulsado!\r\n ");
-            else
-                uart_print(&myUart1, "tiempo expirado!\r\n "); 
-            counter++;
-            FIO2CLR0 = ~counter; 
-            FIO2SET0 = counter;
-            uart_print(&myUart1, "printing number: ");
-            uart_print(&myUart1, uint8_tToString(counter));
-            uart_print(&myUart1, "\r\n");
-            flags = 0;
+            T0MR0 = T0MR0 * 2u;
+            if(T0MR0 > 32000u)
+                T0MR0 = 1000u;
+            uart_print(&myUart1, "botón pulsado! nuevo periodo: ");
+            uart_print(&myUart1, uint8_tToString(T0MR0 / 1000u));
+            uart_print(&myUart1, " s\r\n");
         }
     }
     return 0;
