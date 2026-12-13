@@ -158,6 +158,22 @@ int main(void)
             uart_print(&myUart1, uint8_tToString(T0MR0 / 1000u));
             uart_print(&myUart1, " s\r\n");
         }
+
+        // bit 1 de flags: lo marca irq_handler_c() cuando salta el timer0
+        if(flags & (1u << 1))
+        {
+            // el timer ha saltado: ahora es el único que incrementa el contador
+            counter++;
+            // apagamos los LEDs que deben estar a 0
+            FIO2CLR0 = ~counter;
+            // y encendemos los que deben estar a 1
+            FIO2SET0 = counter;
+            uart_print(&myUart1, "tiempo expirado! printing number: ");
+            uart_print(&myUart1, uint8_tToString(counter));
+            uart_print(&myUart1, "\r\n");
+        }
+        
+        flags = 0;
     }
     return 0;
 }
