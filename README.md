@@ -1,16 +1,16 @@
 reto 5, implementación nueva de botón y timers!
 ===
 
-# Objetivo del reto
+Hola, Joaquín. Somos José, Javier y Carlos, del colectivo **Coopdevs**. Nos han pedido que te expliquemos el montaje en el que hemos trabajado para la UCO. Como no tienes por qué conocer los sistemas empotrados, te lo contamos paso a paso: qué hace, cómo lo hemos hecho, con qué herramientas, dónde buscamos información, cómo lo hemos probado, qué tropiezos tuvimos y cuál es el resultado.
 
-+ (Partiendo de lo hecho en la práctica 4)
-+ Entráis en el colectivo Coopdevs, y os ponen a trabajar en un nuevo montaje basado en un desarrollo anterior.
-+ Os dicen que el programa es mu sencillo, detecta pulsaciones en el botón EINT0 de la placa MCB2300 de desarrollo y estas pulsaciones resetean y cambian el tiempo de disparo de interrupción de un timer. El timer cuando interrumpe debe de incrementar el contador binario.
-OS CUENTAN
-+ El interruptor EINT0 debe de cambiar de forma cíclica el tiempo de disparo del timer de 1 a 2, a 4 a 8 a 16 y a 32 segundos.
-+ Por último, Coopdevs quiere que se lo expliquéis al cliente, Joaquín Cuéllar de la UCO, que no tiene ni idea de sistemas empotrados: como habéis realizado todo el proceso, entorno de trabajo, búsqueda de información, pruebas, tropiezos, y resultado.
+# El encargo
 
-# Qué hace el programa (explicado para el cliente)
++ En Coopdevs nos pusieron a trabajar en un montaje nuevo, basado en un desarrollo anterior nuestro con temporizadores e interrupciones.
++ El programa funciona sobre una placa de desarrollo MCB2300 y detecta las pulsaciones de su botón EINT0. Cada pulsación **reinicia** un temporizador (timer) y **cambia** cada cuánto salta.
++ Cada vez que salta el temporizador, sube un contador binario que se ve en los LEDs de la placa.
++ El botón cambia ese tiempo de forma cíclica: 1 → 2 → 4 → 8 → 16 → 32 segundos, y vuelta a 1.
+
+# Qué hace el programa (sin tecnicismos)
 
 La placa tiene 8 luces (LEDs) que muestran un número en binario, y un botón.
 
@@ -22,76 +22,82 @@ La placa tiene 8 luces (LEDs) que muestran un número en binario, y un botón.
 # Cómo lo hemos hecho
 
 + **Entorno:** compilador `arm-none-eabi-gcc`, OpenOCD para grabar el programa en la placa (`make flash`), minicom para ver los mensajes y GDB para parar el programa y mirar dentro.
-+ **Información:** el manual del fabricante *UM10211 – LPC23xx User manual* (NXP). Lo más consultado: GPIO rápido (págs. 176–178), interrupciones externas (págs. 35–37), VIC (págs. 85–95), Timer0 (págs. 554–557) y modos de bajo consumo (pág. 65). También las prácticas anteriores de la asignatura.
++ **Información:** el manual del fabricante *UM10211 – LPC23xx User manual* (NXP). Lo más consultado: GPIO rápido (págs. 176–178), interrupciones externas (págs. 35–37), VIC (págs. 85–95), Timer0 (págs. 554–557) y modos de bajo consumo (pág. 65). También nuestros desarrollos anteriores con esta misma placa.
 + **Organización:** usamos git. José preparó el repositorio y la configuración, Javier programó el botón y Carlos el temporizador y las pruebas.
 + **Idea principal:** el reloj del timer es de 4 MHz, y con el prescaler `T0PR = 3999` lo dividimos entre 4000, así que el timer cuenta 1 por milisegundo. El periodo es un número de milisegundos (`T0MR0 = 1000` es 1 s). Cada pulsación lo multiplica por 2, y si pasa de 32000 vuelve a 1000.
 
 # Pruebas
 
-| Pulsaciones | Periodo esperado | Periodo medido |
-|---|---|---|
-| 0 | 1 s | [...] |
-| 1 | 2 s | [...] |
-| 2 | 4 s | [...] |
-| 3 | 8 s | [...] |
-| 4 | 16 s | [...] |
-| 5 | 32 s | [...] |
-| 6 | 1 s (vuelve al principio) | [...] |
+Grabamos el programa en la placa con `make flash` y vimos los mensajes con minicom (`minicom -D /dev/ttyUSB0 -b 9600`).
 
-+ Pulsar el botón no sube el contador: [OK / no OK]
-+ Pulsar el botón reinicia la cuenta del temporizador: [OK / no OK]
+| Pulsaciones | Periodo esperado | Mensaje en minicom | Periodo medido con cronómetro |
+|---|---|---|---|
+| 0 | 1 s | `tiempo expirado!` y el contador sube | [pendiente de medir] |
+| 1 | 2 s | `botón pulsado! nuevo periodo: 2 s` | [pendiente de medir] |
+| 2 | 4 s | `botón pulsado! nuevo periodo: 4 s` | [pendiente de medir] |
+| 3 | 8 s | `botón pulsado! nuevo periodo: 8 s` | [pendiente de medir] |
+| 4 | 16 s | `botón pulsado! nuevo periodo: 16 s` | [pendiente de medir] |
+| 5 | 32 s | `botón pulsado! nuevo periodo: 32 s` | [pendiente de medir] |
+| 6 | 1 s (vuelve al principio) | `botón pulsado! nuevo periodo: 1 s` | [pendiente de medir] |
+
++ El ciclo de periodos funciona: en minicom el periodo pasa por 2, 4, 8, 16, 32 y vuelve a 1 s, y después vuelve a empezar (2, 4, 8, 16, 32…).
++ Pulsar el botón no sube el contador: **OK**. Con varias pulsaciones seguidas el número del contador no cambia; solo sube con cada `tiempo expirado!`.
++ El timer sube el contador: **OK**. El contador sube de uno en uno (1, 2, 3…) y los LEDs lo muestran en binario.
++ Al pulsar RESET el programa vuelve a empezar: **OK**. Sale `hola, versión 2!` y el contador empieza de nuevo.
++ Rebote del botón: no lo hemos visto. Ninguna pulsación se salta un periodo (nunca pasa, por ejemplo, de 2 a 8 s de golpe).
++ Pulsar el botón reinicia la cuenta del temporizador: [pendiente de comprobar]
 + GDB: el periodo pasa por 1000, 2000, 4000… 32000 y vuelve a 1000: [resultado de Javier]
+
+Ejemplo de salida real en minicom:
+
+```
+botón pulsado! nuevo periodo: 2 s
+me voy a dormir!
+tiempo expirado! printing number: 2
+me voy a dormir!
+tiempo expirado! printing number: 3
+...
+botón pulsado! nuevo periodo: 4 s
+...
+botón pulsado! nuevo periodo: 32 s
+me voy a dormir!
+botón pulsado! nuevo periodo: 1 s
+me voy a dormir!
+tiempo expirado! printing number: 8
+```
 
 # Problemas que nos hemos encontrado
 
 + En el código original, `PINSEL4` se limpiaba con un número escrito en decimal en vez de en binario, así que no se limpiaban los bits correctos.
 + Hacía falta poner `flags = 0` después de atender las interrupciones. Si no, el programa "recordaba" una pulsación antigua y seguía cambiando el periodo cada vez que saltaba el timer.
 
-# Recordad
+# Cómo compilarlo y probarlo
 
-## Makefile
+Si alguien de tu equipo quiere probarlo en la placa, estos son los pasos:
 
-Editad el Makefile si añadís más ficheros de código de fuente o los renombrais.
+## Compilar y grabar
 
-### Para flashear mediante el Makefile:
 ```
+make
 make flash
 ```
 
-Algunas veces la placa falla en programarse, resetearse, etc. Leed el mensaje de vuelta bien y repetid el comando que haya fallado si es necesario.
+Hemos dejado el `Makefile` preparado para el programador **ULINK2** (el blanco), que es el que usamos nosotros. Si se usa el **J-Link** (el negro), en el apartado `flash:` del `Makefile` hay que comentar la línea de `cmsis-dap.cfg` y descomentar la de `jlink.cfg`.
 
-y recordad el tipo de programador que tenéis, cambiad los comandos según sea el ulink2 o el jlink, en el Makefile:
+A veces la placa no se graba a la primera. Si falla, basta con leer el mensaje y repetir el comando.
 
-(si tenéis el programador Keil ulink 2)
-```
-$ openocd -f interface/cmsis-dap.cfg -f mcb2300.cfg [...]
-```
-
-(si tenéis el programador jlink, el de color negro)
-```
-$ openocd -f interface/jlink.cfg -f mcb2300.cfg [...]
-```
-
-### Para borrar todos los binarios y código objeto:
+Para borrar los binarios y el código objeto:
 ```
 make clean
 ```
 
-## Dependencias nuevas para esta práctica
+## Ver los mensajes de la placa
 
-Necesitaréis instalar un terminal serie, uno clásico que funciona muy bien es minicom:
-```
-# emerge --ask minicom
-```
-```
-$ sudo apt install minicom
-```
-
-Para conectarnos con minicom, habrá que detectar el puerto usb empleado por el conversor, estar en el grupo dialout de usuarios, y el comando será:
+Usamos minicom como terminal serie. Hay que estar en el grupo `dialout` y comprobar el puerto del conversor USB (`ls /dev/ttyUSB*`):
 ```
 minicom -D /dev/ttyUSB0 -b 9600
 ```
-\* /dev/ttyUSB= cambiará según como se mapeé el dispositivo
+Con minicom abierto, al pulsar RESET en la placa sale el saludo `hola, versión 2!` y después los mensajes del timer y del botón.
 
 # Licencia
 
