@@ -1,5 +1,5 @@
 // uart.h
-// licencia Apache2 Copyright 2026 Joaquín Cuéllar <p22cupaj@uco.es>
+// licencia Apache2 Copyright 2026 Joaquin Cuellar <p22cupaj@uco.es>
 
 #ifndef _UART_H_
 #define _UART_H_
